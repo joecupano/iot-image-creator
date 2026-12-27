@@ -78,9 +78,9 @@ for the format.
 3. Choose a password for the `iot` user and enter it twice. Also enter your `sudo` password if
    asked, and confirm the package install if prompted.
 
-`iot-creator.sh` copies the role to `~/iot-image-creator/autoinstall.yaml`, fills in the password hash and
-SSH key, and runs `iot-image-build.sh`. It stops with an error if the role file or SSH key is
-missing, or the passwords don't match. A log is saved in `~/iot-image-creator/build.log`.
+`iot-creator.sh` copies the role to `~/iot-image-creator/autoinstall.yaml`, fills in the password
+hash and SSH key, and runs `iot-image-build.sh`. It stops with an error if the role file or SSH key
+is missing, or the passwords don't match. A log is saved in `~/iot-image-creator/build.log`.
 
 To use your own `autoinstall.yaml`, put it in `~/iot-image-creator` and run `./iot-image-build.sh`
 directly.
@@ -149,6 +149,8 @@ Test the image on a virtual machine with an empty disk before using it.
 
 | Path | Contents |
 | --- | --- |
+| `~/iot-image-creator/autoinstall.yaml` | Role file with your password hash and SSH key, overwritten by `iot-creator.sh` |
+| `~/iot-image-creator/build.log` | Log of the last `iot-creator.sh` build |
 | `~/iot-image-creator/source/` | Unpacked ISO, with your changes |
 | `~/iot-image-creator/boot/` | `mbr.img` and the extracted boot images |
 | `~/ubuntu-edge-sdr-autoinstall.iso` | Finished ISO, overwritten on each run |
@@ -159,10 +161,12 @@ Each build overwrites the last image. Rename any image you want to keep:
 mv ~/ubuntu-edge-sdr-autoinstall.iso ~/edge-metrics.iso
 ```
 
-Images contain your password hash and SSH public key, so don't share them publicly.
+Images contain your password hash and SSH public key, so don't share them publicly. The same is
+true of `autoinstall.yaml` and `source/`. The project's `.gitignore` keeps these, the log, `boot/`
+and ISO files out of Git.
 
-If you switch to a different Ubuntu ISO, delete `~/iot-image-creator/source` and `~/iot-image-creator/boot` first so
-files from the old release don't end up in the new image.
+If you switch to a different Ubuntu ISO, delete `~/iot-image-creator/source` and
+`~/iot-image-creator/boot` first so files from the old release don't end up in the new image.
 
 ## Messages you may see
 

@@ -99,6 +99,8 @@ To make your own role, start with [Add a role](yaml/README.md#add-a-role).
 ## Security
 
 - Images contain your password hash and SSH public key. Don't share them publicly.
+- Builds also leave your password hash and SSH public key in `autoinstall.yaml` and `source/` in this
+  folder. Git ignores both; don't force-add them.
 - The role files in this project contain only placeholders. Keep real credentials out of them.
 - Several services aren't encrypted by default. Use them on a trusted network, and read the
   [security notes](yaml/README.md#security-notes) before deploying.

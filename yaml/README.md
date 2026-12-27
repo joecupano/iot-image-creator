@@ -30,8 +30,8 @@ role. Read [base.md](base.md) for the settings shared by every role.
 
 1. Set up `~/iot-image-creator` as described in the [build guide](../iot-image-build.md#run-it).
 
-2. To change the `hostname`, `timezone` or `keyboard`, edit the role file in `~/iot-image-creator/yaml`.
-   Give each machine its own hostname.
+2. To change the `hostname`, `timezone` or `keyboard`, edit the role file in
+   `~/iot-image-creator/yaml`. Give each machine its own hostname.
 
 3. Build the image:
 
