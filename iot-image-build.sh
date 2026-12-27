@@ -13,7 +13,7 @@
 #
 
 # Environment setup
-export ISO_WORK_DIR=~/iso-work
+export ISO_WORK_DIR=~/iot-image-creator
 export ISO_SOURCE_DIR=$ISO_WORK_DIR/source
 export ISO_BOOT_DIR=$ISO_WORK_DIR/boot
 export ISO_YAML_DIR=$ISO_WORK_DIR/yaml

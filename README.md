@@ -1,4 +1,4 @@
-# IoT edge image builder
+# IoT Image Creator
 
 Build Ubuntu Server images that install themselves and set up an IoT role, such as an MQTT broker
 or a Node-RED gateway. Choose a role, run one command, and boot the image on an Intel x86-64
@@ -44,14 +44,25 @@ internet access for the install. WiFi can be set up afterwards. See the
 
 ## Quick start
 
-1. Download the Ubuntu Server 24.04 ISO (`live-server-amd64`) from
-   [releases.ubuntu.com](https://releases.ubuntu.com/24.04/).
+1. Clone the repo into your home directory, enter the clone directory, and create 
+   the named directory for source Ubuntu ISO to base your images on
+
+   ```bash
+   cd ~
+   git clone https://github.com/joecupano/iot-image-creator.git
+   cd ~/iot-image-creator
+   mkdir source-iso
+   mkdir iso-work
+   ```
+
+2. Download the Ubuntu Server 24.04 ISO (`live-server-amd64`) from
+   [releases.ubuntu.com](https://releases.ubuntu.com/24.04/) 
+   into ~/iot-image-creator/source-iso
 
 2. From this folder, set up the work folder:
 
    ```bash
-   mkdir -p ~/iso-work
-   cp -r iot-creator.sh iot-image-build.sh yaml ~/iso-work/
+   cp -r iot-creator.sh iot-image-build.sh yaml ~/iot-image-creator/iso-work/
    cp /path/to/ubuntu-24.04.x-live-server-amd64.iso ~/iso-work/ubuntu-edge-sdr-autoinstall.iso
    ```
 
