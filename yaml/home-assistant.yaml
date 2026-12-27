@@ -1,0 +1,122 @@
+#cloud-config
+#
+# home-assistant.yaml - Home automation hub
+#
+# Home Assistant in Docker, at http://<address>:8123
+# Create the owner account there promptly: the first visitor can claim it.
+# For a Zigbee or Z-Wave USB adapter, see "devices" in the compose file.
+#
+# For Ubuntu Server 24.04 on Intel x86-64. Needs wired internet access during
+# the install. ERASES THE LARGEST DISK in the machine.
+# Replace both placeholder values in the "identity" and "ssh" sections.
+
+autoinstall:
+  version: 1
+
+  # Stop before touching the disk if the placeholders were not replaced
+  early-commands:
+    - |
+      if grep -q 'CHANGE[_]ME' /autoinstall.yaml; then
+        echo "autoinstall.yaml still contains placeholder values" >&2
+        exit 1
+      fi
+
+  locale: en_US.UTF-8
+  keyboard:
+    layout: us
+  timezone: Etc/UTC
+
+  identity:
+    hostname: edge-home-assistant
+    username: iot
+    # Create with: openssl passwd -6
+    password: "CHANGE_ME_PASSWORD_HASH"
+
+  ssh:
+    install-server: true
+    allow-pw: false
+    authorized-keys:
+      - "CHANGE_ME_SSH_PUBLIC_KEY"
+
+  storage:
+    layout:
+      name: lvm
+      sizing-policy: all
+      match:
+        size: largest
+
+  updates: security
+
+  packages:
+    - bluez
+    - ca-certificates
+    - curl
+    - htop
+    - intel-microcode
+    - iw
+    - lm-sensors
+    - smartmontools
+    - thermald
+    - ufw
+    - usbutils
+    - wireless-regdb
+    - wpasupplicant
+    - docker.io
+    - docker-compose-v2
+
+  # Power off when done, so the machine doesn't boot the installer again
+  shutdown: poweroff
+
+  # Runs once, on the first boot of the installed system
+  user-data:
+    write_files:
+      - path: /etc/docker/daemon.json
+        permissions: "0644"
+        content: |
+          {
+            "log-driver": "json-file",
+            "log-opts": { "max-size": "10m", "max-file": "3" }
+          }
+      - path: /etc/systemd/system/iot-stack.service
+        permissions: "0644"
+        content: |
+          [Unit]
+          Description=IoT application containers
+          Requires=docker.service
+          After=docker.service network-online.target
+          Wants=network-online.target
+
+          [Service]
+          Type=oneshot
+          RemainAfterExit=yes
+          WorkingDirectory=/opt/iot-stack
+          ExecStart=/usr/bin/docker compose up -d
+          ExecStop=/usr/bin/docker compose down
+          # Keep trying if images can't be downloaded yet
+          Restart=on-failure
+          RestartSec=30
+
+          [Install]
+          WantedBy=multi-user.target
+      - path: /opt/iot-stack/compose.yaml
+        permissions: "0644"
+        content: |
+          services:
+            home-assistant:
+              image: ghcr.io/home-assistant/home-assistant:stable
+              container_name: home-assistant
+              restart: unless-stopped
+              network_mode: host    # needed to discover devices on the network
+              volumes:
+                - ./home-assistant:/config
+                - /etc/localtime:/etc/localtime:ro
+                - /run/dbus:/run/dbus:ro    # Bluetooth
+              # devices:
+              #   - /dev/serial/by-id/YOUR_ADAPTER:/dev/ttyUSB0
+    runcmd:
+      - ufw allow OpenSSH
+      - systemctl restart docker
+      - systemctl daemon-reload
+      - systemctl enable --now --no-block iot-stack.service
+      - ufw allow 8123/tcp
+      - ufw --force enable

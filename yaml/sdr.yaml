@@ -1,0 +1,90 @@
+#cloud-config
+#
+# sdr.yaml - Software-defined radio receiver
+#
+# Tools for RTL-SDR, HackRF and Airspy receivers: rtl_433 (wireless sensors),
+# SoapySDR, Direwolf (APRS) and multimon-ng (pagers and similar).
+# Nothing starts automatically. Try: rtl_test, rtl_433, SoapySDRUtil --find
+#
+# For Ubuntu Server 24.04 on Intel x86-64. Needs wired internet access during
+# the install. ERASES THE LARGEST DISK in the machine.
+# Replace both placeholder values in the "identity" and "ssh" sections.
+
+autoinstall:
+  version: 1
+
+  # Stop before touching the disk if the placeholders were not replaced
+  early-commands:
+    - |
+      if grep -q 'CHANGE[_]ME' /autoinstall.yaml; then
+        echo "autoinstall.yaml still contains placeholder values" >&2
+        exit 1
+      fi
+
+  locale: en_US.UTF-8
+  keyboard:
+    layout: us
+  timezone: Etc/UTC
+
+  identity:
+    hostname: edge-sdr
+    username: iot
+    # Create with: openssl passwd -6
+    password: "CHANGE_ME_PASSWORD_HASH"
+
+  ssh:
+    install-server: true
+    allow-pw: false
+    authorized-keys:
+      - "CHANGE_ME_SSH_PUBLIC_KEY"
+
+  storage:
+    layout:
+      name: lvm
+      sizing-policy: all
+      match:
+        size: largest
+
+  updates: security
+
+  packages:
+    - bluez
+    - ca-certificates
+    - curl
+    - htop
+    - intel-microcode
+    - iw
+    - lm-sensors
+    - smartmontools
+    - thermald
+    - ufw
+    - usbutils
+    - wireless-regdb
+    - wpasupplicant
+    - rtl-sdr
+    - rtl-433
+    - soapysdr-tools
+    - soapysdr-module-all
+    - hackrf
+    - airspy
+    - direwolf
+    - multimon-ng
+
+  # Power off when done, so the machine doesn't boot the installer again
+  shutdown: poweroff
+
+  # Runs once, on the first boot of the installed system
+  user-data:
+    write_files:
+      - path: /etc/modprobe.d/blacklist-rtl-sdr.conf
+        permissions: "0644"
+        content: |
+          # Stop the TV tuner drivers from claiming RTL-SDR receivers
+          blacklist dvb_usb_rtl28xxu
+          blacklist rtl2832
+          blacklist rtl2832_sdr
+          blacklist rtl2830
+    runcmd:
+      - ufw allow OpenSSH
+      - modprobe -r rtl2832_sdr dvb_usb_rtl28xxu || true
+      - ufw --force enable

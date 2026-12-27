@@ -1,0 +1,169 @@
+#cloud-config
+#
+# metrics.yaml - Sensor data storage and dashboards
+#
+# InfluxDB 2 at http://<address>:8086 and Grafana at http://<address>:3000,
+# already connected to each other. Data is kept for 90 days.
+# Logins are generated on first boot: sudo cat /opt/iot-stack/.env
+#
+# For Ubuntu Server 24.04 on Intel x86-64. Needs wired internet access during
+# the install. ERASES THE LARGEST DISK in the machine.
+# Replace both placeholder values in the "identity" and "ssh" sections.
+
+autoinstall:
+  version: 1
+
+  # Stop before touching the disk if the placeholders were not replaced
+  early-commands:
+    - |
+      if grep -q 'CHANGE[_]ME' /autoinstall.yaml; then
+        echo "autoinstall.yaml still contains placeholder values" >&2
+        exit 1
+      fi
+
+  locale: en_US.UTF-8
+  keyboard:
+    layout: us
+  timezone: Etc/UTC
+
+  identity:
+    hostname: edge-metrics
+    username: iot
+    # Create with: openssl passwd -6
+    password: "CHANGE_ME_PASSWORD_HASH"
+
+  ssh:
+    install-server: true
+    allow-pw: false
+    authorized-keys:
+      - "CHANGE_ME_SSH_PUBLIC_KEY"
+
+  storage:
+    layout:
+      name: lvm
+      sizing-policy: all
+      match:
+        size: largest
+
+  updates: security
+
+  packages:
+    - bluez
+    - ca-certificates
+    - curl
+    - htop
+    - intel-microcode
+    - iw
+    - lm-sensors
+    - smartmontools
+    - thermald
+    - ufw
+    - usbutils
+    - wireless-regdb
+    - wpasupplicant
+    - docker.io
+    - docker-compose-v2
+    - openssl
+
+  # Power off when done, so the machine doesn't boot the installer again
+  shutdown: poweroff
+
+  # Runs once, on the first boot of the installed system
+  user-data:
+    write_files:
+      - path: /etc/docker/daemon.json
+        permissions: "0644"
+        content: |
+          {
+            "log-driver": "json-file",
+            "log-opts": { "max-size": "10m", "max-file": "3" }
+          }
+      - path: /etc/systemd/system/iot-stack.service
+        permissions: "0644"
+        content: |
+          [Unit]
+          Description=IoT application containers
+          Requires=docker.service
+          After=docker.service network-online.target
+          Wants=network-online.target
+
+          [Service]
+          Type=oneshot
+          RemainAfterExit=yes
+          WorkingDirectory=/opt/iot-stack
+          ExecStart=/usr/bin/docker compose up -d
+          ExecStop=/usr/bin/docker compose down
+          # Keep trying if images can't be downloaded yet
+          Restart=on-failure
+          RestartSec=30
+
+          [Install]
+          WantedBy=multi-user.target
+      - path: /opt/iot-stack/compose.yaml
+        permissions: "0644"
+        content: |
+          services:
+            influxdb:
+              image: influxdb:2
+              restart: unless-stopped
+              ports:
+                - "8086:8086"
+              environment:
+                DOCKER_INFLUXDB_INIT_MODE: setup
+                DOCKER_INFLUXDB_INIT_USERNAME: admin
+                DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUXDB_ADMIN_PASSWORD}
+                DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUXDB_ADMIN_TOKEN}
+                DOCKER_INFLUXDB_INIT_ORG: iot
+                DOCKER_INFLUXDB_INIT_BUCKET: sensors
+                DOCKER_INFLUXDB_INIT_RETENTION: 90d
+              volumes:
+                - influxdb-data:/var/lib/influxdb2
+                - influxdb-config:/etc/influxdb2
+
+            grafana:
+              image: grafana/grafana:13.4.1
+              restart: unless-stopped
+              depends_on:
+                - influxdb
+              ports:
+                - "3000:3000"
+              environment:
+                GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+                INFLUXDB_ADMIN_TOKEN: ${INFLUXDB_ADMIN_TOKEN}
+              volumes:
+                - grafana-data:/var/lib/grafana
+                - ./grafana-datasource.yaml:/etc/grafana/provisioning/datasources/influxdb.yaml:ro
+
+          volumes:
+            influxdb-data:
+            influxdb-config:
+            grafana-data:
+      - path: /opt/iot-stack/grafana-datasource.yaml
+        permissions: "0644"
+        content: |
+          apiVersion: 1
+          datasources:
+            - name: InfluxDB
+              type: influxdb
+              access: proxy
+              url: http://influxdb:8086
+              isDefault: true
+              jsonData:
+                version: Flux
+                organization: iot
+                defaultBucket: sensors
+              secureJsonData:
+                token: $INFLUXDB_ADMIN_TOKEN
+    runcmd:
+      - ufw allow OpenSSH
+      - |
+        install -m 600 /dev/null /opt/iot-stack/.env
+        {
+          echo "INFLUXDB_ADMIN_PASSWORD=$(openssl rand -hex 16)"
+          echo "INFLUXDB_ADMIN_TOKEN=$(openssl rand -hex 32)"
+          echo "GRAFANA_ADMIN_PASSWORD=$(openssl rand -hex 16)"
+        } > /opt/iot-stack/.env
+      - systemctl restart docker
+      - systemctl daemon-reload
+      - systemctl enable --now --no-block iot-stack.service
+      - ufw --force enable
