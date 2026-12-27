@@ -1,0 +1,7 @@
+# Build files. autoinstall.yaml and source/ contain your password hash and SSH key.
+/autoinstall.yaml
+/build.log
+/source/
+/boot/
+/source-iso/
+*.iso

@@ -40,14 +40,14 @@ You need:
   extracted copy and the new ISO.
 - An SSH public key at `~/.ssh/id_ed25519.pub`. If you don't have one, run
   `ssh-keygen -t ed25519`.
-- These files in `~/iso-work`:
+- This project in `~/iot-image-creator`, with the Ubuntu ISO added:
 
 | Path | What it is |
 | --- | --- |
-| `~/iso-work/ubuntu-edge-sdr-autoinstall.iso` | The official Ubuntu ISO, renamed to exactly this |
-| `~/iso-work/iot-creator.sh` | Fills in your password and SSH key, then runs the build script |
-| `~/iso-work/iot-image-build.sh` | Builds the image |
-| `~/iso-work/yaml/` | The [role files](yaml/README.md) |
+| `~/iot-image-creator/ubuntu-edge-sdr-autoinstall.iso` | The official Ubuntu ISO, renamed to exactly this |
+| `~/iot-image-creator/iot-creator.sh` | Fills in your password and SSH key, then runs the build script |
+| `~/iot-image-creator/iot-image-build.sh` | Builds the image |
+| `~/iot-image-creator/yaml/` | The [role files](yaml/README.md) |
 
 The finished ISO has the same filename as the original but is written to your home
 directory. To use other names or locations, change the variables at the top of **both**
@@ -59,31 +59,30 @@ for the format.
 
 ## Run it
 
-1. From the project folder, set up the work folder. You only need to do this once:
+1. Clone the project into your home directory and add the Ubuntu ISO. You only need to do this
+   once:
 
    ```bash
-   mkdir -p ~/iso-work
-   cp -r iot-creator.sh iot-image-build.sh yaml ~/iso-work/
-   cp /path/to/official-ubuntu.iso ~/iso-work/ubuntu-edge-sdr-autoinstall.iso
+   cd ~
+   git clone https://github.com/joecupano/iot-image-creator.git
+   cp /path/to/official-ubuntu.iso ~/iot-image-creator/ubuntu-edge-sdr-autoinstall.iso
    ```
-
-   If you change the scripts or role files in the project folder later, copy them again.
 
 2. Build an image, giving the name of a role file:
 
    ```bash
-   cd ~/iso-work
+   cd ~/iot-image-creator
    ./iot-creator.sh metrics.yaml
    ```
 
 3. Choose a password for the `iot` user and enter it twice. Also enter your `sudo` password if
    asked, and confirm the package install if prompted.
 
-`iot-creator.sh` copies the role to `~/iso-work/autoinstall.yaml`, fills in the password hash and
+`iot-creator.sh` copies the role to `~/iot-image-creator/autoinstall.yaml`, fills in the password hash and
 SSH key, and runs `iot-image-build.sh`. It stops with an error if the role file or SSH key is
-missing, or the passwords don't match. A log is saved in `~/iso-work/build.log`.
+missing, or the passwords don't match. A log is saved in `~/iot-image-creator/build.log`.
 
-To use your own `autoinstall.yaml`, put it in `~/iso-work` and run `./iot-image-build.sh`
+To use your own `autoinstall.yaml`, put it in `~/iot-image-creator` and run `./iot-image-build.sh`
 directly.
 
 When it finishes, the script prints the location of the new image:
@@ -98,8 +97,8 @@ These are the steps in `iot-image-build.sh`:
 
 1. **Checks the input files.** It stops if the ISO or the YAML file is missing.
 2. **Installs the tools.** `7z` unpacks the ISO and `xorriso` builds the new one.
-3. **Unpacks the ISO** into `~/iso-work/source`, and moves the boot images that
-   `7z` puts in a `[BOOT]` folder to `~/iso-work/boot`.
+3. **Unpacks the ISO** into `~/iot-image-creator/source`, and moves the boot images that
+   `7z` puts in a `[BOOT]` folder to `~/iot-image-creator/boot`.
 4. **Saves the USB boot code.** It copies the first 432 bytes of the original ISO
    to `mbr.img`. Older BIOS machines need this code to boot from USB.
 5. **Adds your configuration** as `autoinstall.yaml` at the root of the ISO, where
@@ -150,8 +149,8 @@ Test the image on a virtual machine with an empty disk before using it.
 
 | Path | Contents |
 | --- | --- |
-| `~/iso-work/source/` | Unpacked ISO, with your changes |
-| `~/iso-work/boot/` | `mbr.img` and the extracted boot images |
+| `~/iot-image-creator/source/` | Unpacked ISO, with your changes |
+| `~/iot-image-creator/boot/` | `mbr.img` and the extracted boot images |
 | `~/ubuntu-edge-sdr-autoinstall.iso` | Finished ISO, overwritten on each run |
 
 Each build overwrites the last image. Rename any image you want to keep:
@@ -162,7 +161,7 @@ mv ~/ubuntu-edge-sdr-autoinstall.iso ~/edge-metrics.iso
 
 Images contain your password hash and SSH public key, so don't share them publicly.
 
-If you switch to a different Ubuntu ISO, delete `~/iso-work/source` and `~/iso-work/boot` first so
+If you switch to a different Ubuntu ISO, delete `~/iot-image-creator/source` and `~/iot-image-creator/boot` first so
 files from the old release don't end up in the new image.
 
 ## Messages you may see

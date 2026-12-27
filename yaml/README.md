@@ -28,15 +28,15 @@ role. Read [base.md](base.md) for the settings shared by every role.
 
 ## Use a file
 
-1. Set up `~/iso-work` as described in the [build guide](../iot-image-build.md#run-it).
+1. Set up `~/iot-image-creator` as described in the [build guide](../iot-image-build.md#run-it).
 
-2. To change the `hostname`, `timezone` or `keyboard`, edit the role file in `~/iso-work/yaml`.
+2. To change the `hostname`, `timezone` or `keyboard`, edit the role file in `~/iot-image-creator/yaml`.
    Give each machine its own hostname.
 
 3. Build the image:
 
    ```bash
-   cd ~/iso-work
+   cd ~/iot-image-creator
    ./iot-creator.sh sdr.yaml
    ```
 
@@ -75,7 +75,8 @@ Docker applications live in `/opt/iot-stack`. After editing `compose.yaml` there
 ## Security notes
 
 - Docker opens the ports it publishes **even if the firewall doesn't allow them**. This
-  affects `metrics.yaml`.
+  affects `metrics.yaml`, any ports you publish on `container-host.yaml`, and
+  `node-red-gateway.yaml` if you make its editor available on the network.
 - MQTT, Home Assistant, InfluxDB and Grafana are not encrypted by default. Keep them on a
   trusted network, or put them behind a VPN or a proxy with TLS.
 - Images tagged `stable`, and `influxdb:2`, change over time. Pin exact versions if every

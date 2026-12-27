@@ -44,26 +44,18 @@ internet access for the install. WiFi can be set up afterwards. See the
 
 ## Quick start
 
-1. Clone the repo into your home directory, enter the clone directory, and create 
-   the named directory for source Ubuntu ISO to base your images on
+1. Clone the repo into your home directory. The scripts expect it at `~/iot-image-creator`:
 
    ```bash
    cd ~
    git clone https://github.com/joecupano/iot-image-creator.git
-   cd ~/iot-image-creator
-   mkdir source-iso
-   mkdir iso-work
    ```
 
 2. Download the Ubuntu Server 24.04 ISO (`live-server-amd64`) from
-   [releases.ubuntu.com](https://releases.ubuntu.com/24.04/) 
-   into ~/iot-image-creator/source-iso
-
-2. From this folder, set up the work folder:
+   [releases.ubuntu.com](https://releases.ubuntu.com/24.04/) and copy it into the project folder:
 
    ```bash
-   cp -r iot-creator.sh iot-image-build.sh yaml ~/iot-image-creator/iso-work/
-   cp /path/to/ubuntu-24.04.x-live-server-amd64.iso ~/iso-work/ubuntu-edge-sdr-autoinstall.iso
+   cp /path/to/ubuntu-24.04.x-live-server-amd64.iso ~/iot-image-creator/ubuntu-edge-sdr-autoinstall.iso
    ```
 
    The ISO must have exactly that name, whichever role you build.
@@ -77,7 +69,7 @@ internet access for the install. WiFi can be set up afterwards. See the
 4. Build an image. You choose the machine's password at this point:
 
    ```bash
-   cd ~/iso-work
+   cd ~/iot-image-creator
    ./iot-creator.sh mqtt-broker.yaml
    ```
 
