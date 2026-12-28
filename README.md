@@ -9,7 +9,7 @@ machine. It works on small boards with no display.
 
 ## How it works
 
-1. You choose a role file from [yaml/](yaml/README.md).
+1. You choose a role file from [yaml](yaml/README.md) folder.
 2. `iot-creator.sh` adds your password and SSH key to a copy of it.
 3. `iot-image-build.sh` puts that copy into an official Ubuntu Server ISO.
 4. You boot a machine from the new ISO. It installs Ubuntu and powers off.
